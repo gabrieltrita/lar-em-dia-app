@@ -96,6 +96,10 @@ CategoryVisual categoryVisualForKey(
     group: CategoryGroup.financial,
   ),
   'reserve_withdrawal' => (icon: Icons.savings, group: CategoryGroup.income),
+  'surplus_allocation' => (
+    icon: Icons.call_split,
+    group: CategoryGroup.financial,
+  ),
   'other_expense' => (icon: Icons.more_horiz, group: CategoryGroup.other),
   _ => (
     icon: Icons.label_outline,

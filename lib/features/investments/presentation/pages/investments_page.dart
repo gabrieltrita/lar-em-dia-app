@@ -15,10 +15,12 @@ import 'package:lar_em_dia/features/investments/domain/portfolio.dart';
 import 'package:lar_em_dia/features/investments/presentation/cubits/investment_cubits.dart';
 import 'package:lar_em_dia/features/investments/presentation/pages/investment_form_page.dart';
 import 'package:lar_em_dia/features/investments/presentation/widgets/evolution_chart.dart';
+import 'package:lar_em_dia/features/investments/presentation/widgets/funds_section.dart';
 import 'package:lar_em_dia/features/investments/presentation/widgets/goal_split_bar.dart';
 import 'package:lar_em_dia/features/investments/presentation/widgets/investment_labels.dart';
 import 'package:lar_em_dia/features/investments/presentation/widgets/investments_disclaimer.dart';
 import 'package:lar_em_dia/features/investments/presentation/widgets/position_tile.dart';
+import 'package:lar_em_dia/features/reserve/presentation/cubits/reserve_cubits.dart';
 import 'package:lar_em_dia/features/reserve/presentation/widgets/reserve_card.dart';
 import 'package:lar_em_dia/features/shell/presentation/finance_changes.dart';
 import 'package:lar_em_dia/l10n/gen/app_localizations.dart';
@@ -112,8 +114,9 @@ class _EmptyInvestments extends StatelessWidget {
           children: [
             const ReserveCardView(
               alwaysShow: true,
-              padding: EdgeInsets.only(bottom: 24),
+              padding: EdgeInsets.only(bottom: 16),
             ),
+            const FundsSection(padding: EdgeInsets.only(bottom: 24)),
             CircleAvatar(
               radius: 36,
               backgroundColor: theme.colorScheme.surfaceContainerHigh,
@@ -170,7 +173,10 @@ class _PortfolioContent extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final positions = view.visiblePositions;
     return RefreshIndicator(
-      onRefresh: () => context.read<PortfolioCubit>().load(quiet: true),
+      onRefresh: () => Future.wait([
+        context.read<PortfolioCubit>().load(quiet: true),
+        context.read<FundsCubit>().load(quiet: true),
+      ]),
       child: ListView(
         padding: const EdgeInsets.only(bottom: 88),
         children: [
@@ -186,6 +192,7 @@ class _PortfolioContent extends StatelessWidget {
           if (view.income case final income? when !income.isEmpty)
             _IncomeCard(income: income),
           if (view.recentHistory.length > 1) _MiniEvolution(view: view),
+          const FundsSection(padding: EdgeInsets.fromLTRB(16, 16, 16, 0)),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: SegmentedButton<InvestmentGoal?>(

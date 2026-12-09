@@ -138,14 +138,25 @@ The emergency reserve (lar-em-dia-api README feature 23) lives under the Investi
 
 On Início the card shows the net total, the coverage and each account; with the `no_reserve` alert it invites the user to inform a reserve, and "Agora não" hides it for 30 days (`ReserveDismissal`, stored with `shared_preferences`). Without fixed expenses and accounts it does not appear. The Projeção tab adds a "Reserva" line to the month readout and details and "Saldo + reserva" under the hero from each month's `reserve_cents`; the cash-flow chart is unchanged. Rates come as integers (`_bps`, `_e8`) and coverage as `coverage_months_e2`, formatted by `Rates` (`lib/core/money/rates.dart`) without `double`. Every reserve page ends with the disclaimer that the numbers are educational, computed from the user's data, not investment advice, and that rates come from the Central Bank (SGS).
 
+## Investment funds
+
+A "Fundos e renda fixa" card on the Investimentos tab (also on an empty portfolio) lists the user's funds from `GET /portfolio/funds` (lar-em-dia-api README feature 27) with the estimated net total, and "Adicionar fundo" opens `/investments/funds/new`. A fund is a reserve account created with `purpose: investment`, so it reuses the reserve form, account page and movement form, and stays out of the emergency reserve.
+
+| Route | What it does |
+| --- | --- |
+| `/investments/funds/new` | Create a fund (name, kind defaulting to "Fundo atrelado ao CDI", % of CDI, the infrastructure fund exemption) with an optional amount and date of the investment that become an anchor movement |
+| `/investments/funds/:id` | The fund's values and movements, like a reserve account (`ReserveAccountCubit` with `ReservePurpose.investment` reads it from `GET /portfolio/funds`); editing goes through `/investments/reserve/accounts/new` with the account as `extra` and keeps its purpose |
+
 ## Leftover balance split
 
 "Distribuir sobra do mês" in Mais opens `/allocation` (lar-em-dia-api README feature 26). The user creates destinations (renda fixa, investimentos, caridade, reserva...) with a fixed amount, a percentage of the month's leftover or "O que sobrar" (only one), optionally linked to a reserve account. The page shows the month switcher, the month's leftover (`base_cents`, the projected closing balance plus what was already used), what was used, the closing balance now and what has no destination, and one row per destination with the amount the API planned. The app never splits the money itself: it shows `GET /allocation_plan`.
 
+Each destination can carry an expense category (`category_id`, from the categories loaded for expenses, without `surplus_allocation`); rows show its label and a pie chart ("Como a sobra se divide") groups the planned and used amounts by category, or by destination name when there is none, plus what has no destination. The name field starts with an uppercase letter (`CapitalizeFirstFormatter`). The home page also has a "Distribuir sobra do mês" shortcut.
+
 | Route | What it does |
 |---|---|
 | `/allocation` | Ticking a destination asks for the amount (the planned one by default) and calls `POST /allocations`, which records a paid expense (or a reserve deposit) so the money leaves the month's closing balance; unticking undoes it after confirmation (`insufficient_reserve` when a later reserve withdrawal needs it). Future months cannot be ticked. The menu edits or deletes a destination; what was used stays in the entries |
-| `/allocation/target` | Create or edit a destination (`extra` is an `AllocationTargetFormArgs` with the reserve accounts, the destination and whether a remainder already exists) |
+| `/allocation/target` | Create or edit a destination (`extra` is an `AllocationTargetFormArgs` with the reserve accounts, the expense categories, the destination and whether a remainder already exists) |
 
 The demo build does not answer these endpoints.
 
@@ -215,6 +226,8 @@ flutter build web --release --no-web-resources-cdn --dart-define=DEMO=true
 - `DemoSeed` creates the demo family relative to today: a balance on the first day of the month, two years of salary and fixed and variable expenses created as recurring series, a fridge in 10 installments and an English course in 24, the 13th salary every December and a trip that keeps the balance below zero for a few months. Entries due up to today are paid. Its portfolio has two years of monthly buys of FIIs (Renda) and stocks (Crescimento, with TAEE11 in Renda) and one sale, none of them in the balance. Its reserve has a Tesouro Selic account and an idle checking account, so the coverage, `below_suggestion` and `idle_money` show up, and three past months of fixed expenses feed the suggestion.
 - The login page shows a demo notice with the account filled in (`DemoSeed.email` / `DemoSeed.password`). Data lives in memory, so reloading the page starts over.
 - The demo uses hash URLs (`/#/projection`), so the web build opens from any address without server rewrites.
+
+`.github/workflows/demo.yml` publishes the demo to GitHub Pages (`https://<owner>.github.io/lar-em-dia-app/`) on every push to `main` and by hand (Actions, Demo, Run workflow), after the CI. It builds with `--dart-define=DEMO=true` and `--base-href` set to the repository name, so no API, secret or real data is involved. `tool/prepare_web_build.sh` runs with the production `APP_HOST` and `false`, so the demo is `noindex` and its canonical links point to the production site. The job is skipped while `APP_HOST` is not set. GitHub Pages does not send the headers in `deploy/security-headers.conf`, which is acceptable only because the demo holds no real data. To turn it on once: Settings, Pages, Source: GitHub Actions.
 
 ## Deploying the web app
 

@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lar_em_dia/core/dates/dates.dart';
 import 'package:lar_em_dia/core/forms/error_messages.dart';
 import 'package:lar_em_dia/core/forms/submission.dart';
 import 'package:lar_em_dia/core/forms/validators.dart';
 import 'package:lar_em_dia/core/money/money.dart';
 import 'package:lar_em_dia/core/money/money_input_formatter.dart';
 import 'package:lar_em_dia/core/network/api_error.dart';
+import 'package:lar_em_dia/core/widgets/date_field.dart';
 import 'package:lar_em_dia/core/widgets/form_widgets.dart';
 import 'package:lar_em_dia/features/reserve/domain/reserve.dart';
 import 'package:lar_em_dia/features/reserve/presentation/cubits/reserve_cubits.dart';
@@ -17,9 +19,15 @@ import 'package:lar_em_dia/features/reserve/presentation/widgets/reserve_labels.
 import 'package:lar_em_dia/l10n/gen/app_localizations.dart';
 
 class ReserveAccountFormPage extends StatefulWidget {
-  const new({this.existing, this.today, super.key});
+  const new({
+    this.existing,
+    this.purpose = ReservePurpose.reserve,
+    this.today,
+    super.key,
+  });
 
   final ReserveAccount? existing;
+  final ReservePurpose purpose;
   final DateTime? today;
 
   @override
@@ -31,8 +39,12 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
 
   final _formKey = GlobalKey<FormState>();
   late final ReserveAccount? _existing = widget.existing;
+  late final ReservePurpose _purpose = _existing?.purpose ?? widget.purpose;
+  late final bool _isFund = _purpose == ReservePurpose.investment;
+  late final DateTime _today = Dates.dateOnly(widget.today ?? DateTime.now());
+  late DateTime _anchorOn = _today;
   late final _name = TextEditingController(text: _existing?.name ?? '');
-  late ReserveKind _kind = _existing?.kind ?? ReserveKind.selicTreasury;
+  late ReserveKind _kind = _existing?.kind ?? _purpose.defaultKind;
   late final _cdiPercent = TextEditingController(
     text: _percentText(_existing?.cdiPercentBps) ?? '100',
   );
@@ -86,12 +98,13 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
               ? _parseBps(_annualRate.text)
               : null,
           taxExempt: _kind.canBeExempt && _taxExempt,
+          purpose: _purpose,
         ),
         accountId: _existing?.id,
         anchorCents: _existing == null && _anchor.text.trim().isNotEmpty
             ? Money.parse(_anchor.text)
             : null,
-        today: widget.today,
+        today: _anchorOn,
       ),
     );
   }
@@ -102,11 +115,21 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
       ('name', l10n.reserveAccountName),
       ('cdi_percent_bps', l10n.reserveAccountCdiPercent),
       ('annual_rate_bps', l10n.reserveAccountAnnualRate),
-      ('amount_cents', l10n.reserveAccountAnchor),
+      ('amount_cents', _anchorLabel(l10n)),
     ])
       if (error.localizedField(l10n, field) case final message?)
         '$label: $message',
   ];
+
+  String _anchorLabel(AppLocalizations l10n) =>
+      _isFund ? l10n.fundAnchor : l10n.reserveAccountAnchor;
+
+  String _title(AppLocalizations l10n) => switch ((_isFund, _existing)) {
+    (true, null) => l10n.fundNewTitle,
+    (true, _) => l10n.fundEditTitle,
+    (false, null) => l10n.reserveAccountNewTitle,
+    (false, _) => l10n.reserveAccountEditTitle,
+  };
 
   Widget _rateField(
     AppLocalizations l10n,
@@ -137,13 +160,7 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
         }
       },
       builder: (context, state) => Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _existing == null
-                ? l10n.reserveAccountNewTitle
-                : l10n.reserveAccountEditTitle,
-          ),
-        ),
+        appBar: AppBar(title: Text(_title(l10n))),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Form(
@@ -156,7 +173,9 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
                   controller: _name,
                   decoration: InputDecoration(
                     labelText: l10n.reserveAccountName,
-                    helperText: l10n.reserveAccountNameHelper,
+                    helperText: _isFund
+                        ? l10n.fundNameHelper
+                        : l10n.reserveAccountNameHelper,
                   ),
                   maxLength: 100,
                   validator: validateWith(l10n, Validators.required),
@@ -169,7 +188,7 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
                     labelText: l10n.reserveAccountKind,
                   ),
                   items: [
-                    for (final kind in ReserveKind.values)
+                    for (final kind in _purpose.kinds)
                       DropdownMenuItem(
                         value: kind,
                         child: Text(kind.label(l10n)),
@@ -195,7 +214,11 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
                   SwitchListTile(
                     key: const Key('reserve_account_exempt'),
                     contentPadding: EdgeInsets.zero,
-                    title: Text(l10n.reserveAccountExempt),
+                    title: Text(
+                      _kind == ReserveKind.fund
+                          ? l10n.fundExempt
+                          : l10n.reserveAccountExempt,
+                    ),
                     value: _taxExempt,
                     onChanged: (value) => setState(() => _taxExempt = value),
                   ),
@@ -205,8 +228,10 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
                     key: const Key('reserve_account_anchor'),
                     controller: _anchor,
                     decoration: InputDecoration(
-                      labelText: l10n.reserveAccountAnchor,
-                      helperText: l10n.reserveAccountAnchorHelper,
+                      labelText: _anchorLabel(l10n),
+                      helperText: _isFund
+                          ? l10n.fundAnchorHelper
+                          : l10n.reserveAccountAnchorHelper,
                       prefixText: r'R$ ',
                     ),
                     keyboardType: TextInputType.number,
@@ -215,6 +240,17 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
                         ? null
                         : validateWith(l10n, Validators.amount)(value),
                   ),
+                  if (_isFund) ...[
+                    const SizedBox(height: 16),
+                    DateField(
+                      key: const Key('reserve_account_anchor_on'),
+                      label: l10n.fundAnchorOn,
+                      value: _anchorOn,
+                      firstDate: DateTime(2000),
+                      lastDate: _today,
+                      onChanged: (date) => setState(() => _anchorOn = date),
+                    ),
+                  ],
                 ],
                 if (state case SubmissionFailure(:final error)) ...[
                   const SizedBox(height: 16),

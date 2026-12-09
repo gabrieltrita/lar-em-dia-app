@@ -163,7 +163,7 @@ void main() {
       security = MockSecurityRepository();
       account = MockAccountRepository();
       investments = MockInvestmentRepository();
-      reserve = reserveRepositoryWith(reserveSummary);
+      reserve = reserveRepositoryWith(reserveSummary)..stubFunds(fundSummary);
       allocation = allocationRepositoryWith(novemberPlan);
       when(() => reserve.projection(any()))
           .thenAnswer((_) async => reserveProjection);
@@ -528,6 +528,27 @@ void main() {
       router.go(AppRoutes.reserveMovementForm);
       await tester.pumpAndSettle();
       expect(find.text('Total líquido'), findsOneWidget);
+    });
+
+    testWidgets('opens the fund pages and reloads them after a change', (
+      tester,
+    ) async {
+      when(() => reserve.movements(fund.id)).thenAnswer((_) async => []);
+      await pumpRouter(tester);
+      session.signedIn(ana);
+      await tester.pumpAndSettle();
+      unawaited(router.push(AppRoutes.fund(fund.id)));
+      await tester.pumpAndSettle();
+      expect(find.text('BTG AUVP Infra CDI'), findsOneWidget);
+      clearInteractions(reserve);
+
+      getIt<FinanceChanges>().notify();
+      await tester.pumpAndSettle();
+      verify(() => reserve.movements(fund.id)).called(1);
+
+      unawaited(router.push(AppRoutes.fundForm));
+      await tester.pumpAndSettle();
+      expect(find.text('Novo fundo'), findsOneWidget);
     });
 
     testWidgets('opens the leftover split and its form only with arguments', (

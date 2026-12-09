@@ -31,6 +31,7 @@ String categoryKeyLabel(
   'loans' => l10n.categoryLoans,
   'investment_contribution' => l10n.categoryInvestmentContribution,
   'reserve_deposit' => l10n.categoryReserveDeposit,
+  'surplus_allocation' => l10n.categorySurplusAllocation,
   'groceries' => l10n.categoryGroceries,
   'restaurants' => l10n.categoryRestaurants,
   'transport' => l10n.categoryTransport,

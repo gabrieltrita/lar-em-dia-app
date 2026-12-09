@@ -44,6 +44,7 @@ const expenseKeys = [
   'taxes_fees',
   'other_expense',
   'investment_contribution',
+  'surplus_allocation',
 ];
 
 Category categoryWith(String key, EntryKind kind) =>
