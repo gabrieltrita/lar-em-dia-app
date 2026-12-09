@@ -1,6 +1,7 @@
 import 'package:lar_em_dia/features/investments/domain/asset.dart';
 import 'package:lar_em_dia/features/investments/domain/distribution.dart';
 import 'package:lar_em_dia/features/investments/domain/investment_transaction.dart';
+import 'package:lar_em_dia/features/investments/domain/net_worth.dart';
 import 'package:lar_em_dia/features/investments/domain/portfolio.dart';
 import 'package:lar_em_dia/features/investments/domain/screener.dart';
 import 'package:lar_em_dia/features/investments/domain/simulation.dart';
@@ -13,6 +14,8 @@ abstract interface class InvestmentRepository {
   Future<Portfolio> portfolio();
 
   Future<List<PortfolioMonth>> history();
+
+  Future<NetWorth> netWorth();
 
   Future<List<InvestmentTransaction>> transactions(String ticker);
 

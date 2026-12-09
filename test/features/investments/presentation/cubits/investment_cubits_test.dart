@@ -6,6 +6,7 @@ import 'package:lar_em_dia/core/state/load_state.dart';
 import 'package:lar_em_dia/features/investments/domain/asset.dart';
 import 'package:lar_em_dia/features/investments/domain/distribution.dart';
 import 'package:lar_em_dia/features/investments/domain/investment_transaction.dart';
+import 'package:lar_em_dia/features/investments/domain/net_worth.dart';
 import 'package:lar_em_dia/features/investments/domain/portfolio.dart';
 import 'package:lar_em_dia/features/investments/domain/screener.dart';
 import 'package:lar_em_dia/features/investments/domain/simulation.dart';
@@ -23,6 +24,7 @@ void main() {
     repository = MockInvestmentRepository();
     when(repository.portfolio).thenAnswer((_) async => portfolio);
     when(repository.history).thenAnswer((_) async => history);
+    when(repository.netWorth).thenThrow(noNetWorth);
     when(repository.income).thenAnswer((_) async => noIncome);
     when(() => repository.asset('HGLG11')).thenAnswer((_) async => hglg);
     when(() => repository.transactions('HGLG11'))
@@ -104,10 +106,72 @@ void main() {
     });
   });
 
+  group('PortfolioCubit with the net worth', () {
+    blocTest<PortfolioCubit, LoadState<PortfolioView>>(
+      'sums every class and filters the summary and the evolution by class',
+      setUp: () => when(repository.netWorth).thenAnswer((_) async => netWorth),
+      build: () => PortfolioCubit(repository),
+      act: (cubit) async {
+        await cubit.load();
+        cubit.filterClass(AssetClass.vgbl);
+        await cubit.load(quiet: true);
+      },
+      skip: 2,
+      verify: (cubit) {
+        final value = (cubit.state as Loaded<PortfolioView>).value;
+        expect(value.assetClass, AssetClass.vgbl);
+        expect(value.assetClasses, [
+          AssetClass.fii,
+          AssetClass.reserve,
+          AssetClass.vgbl,
+        ]);
+        expect(value.figures, (
+          valueCents: 320000,
+          contributedCents: 300000,
+          gainCents: 20000,
+          gainBps: 667,
+        ));
+        expect(value.showsRealized, isFalse);
+        expect(value.recentHistory.map((month) => month.marketValueCents), [
+          305000,
+          320000,
+        ]);
+        expect(
+          value.copyWith(assetClass: AssetClass.stock).figures.valueCents,
+          0,
+        );
+      },
+    );
+  });
+
+  group('PortfolioHistoryCubit with the net worth', () {
+    blocTest<PortfolioHistoryCubit, LoadState<List<PortfolioMonth>>>(
+      'loads the months of the chosen class',
+      setUp: () => when(repository.netWorth).thenAnswer((_) async => netWorth),
+      build: () => PortfolioHistoryCubit(repository, AssetClass.reserve),
+      act: (cubit) => cubit.load(),
+      expect: () => [
+        const LoadState<List<PortfolioMonth>>.loading(),
+        LoadState.loaded([
+          PortfolioMonth(
+            month: DateTime(2026, 10),
+            contributedCents: 200000,
+            marketValueCents: 205000,
+          ),
+          PortfolioMonth(
+            month: DateTime(2026, 11),
+            contributedCents: 200000,
+            marketValueCents: 210000,
+          ),
+        ]),
+      ],
+    );
+  });
+
   group('PortfolioHistoryCubit', () {
     blocTest<PortfolioHistoryCubit, LoadState<List<PortfolioMonth>>>(
       'loads every month',
-      build: () => PortfolioHistoryCubit(repository),
+      build: () => PortfolioHistoryCubit(repository, null),
       act: (cubit) => cubit.load(),
       expect: () => [
         const LoadState<List<PortfolioMonth>>.loading(),
@@ -118,7 +182,7 @@ void main() {
     blocTest<PortfolioHistoryCubit, LoadState<List<PortfolioMonth>>>(
       'reports a failed load',
       setUp: () => when(repository.history).thenThrow(failure),
-      build: () => PortfolioHistoryCubit(repository),
+      build: () => PortfolioHistoryCubit(repository, null),
       act: (cubit) => cubit.load(),
       expect: () => const [
         LoadState<List<PortfolioMonth>>.loading(),

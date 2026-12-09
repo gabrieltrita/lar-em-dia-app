@@ -13,6 +13,11 @@ abstract final class ReserveWire {
     ReserveKind.idle: 'idle',
     ReserveKind.fixedRate: 'fixed_rate',
     ReserveKind.fund: 'fund',
+    ReserveKind.vgbl: 'vgbl',
+    ReserveKind.pgbl: 'pgbl',
+    ReserveKind.crypto: 'crypto',
+    ReserveKind.internationalStock: 'international_stock',
+    ReserveKind.etf: 'etf',
   };
 
   static const Map<ReserveAlert, String> alerts = {

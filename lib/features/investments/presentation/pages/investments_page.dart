@@ -14,6 +14,7 @@ import 'package:lar_em_dia/features/investments/domain/investment_transaction.da
 import 'package:lar_em_dia/features/investments/domain/portfolio.dart';
 import 'package:lar_em_dia/features/investments/presentation/cubits/investment_cubits.dart';
 import 'package:lar_em_dia/features/investments/presentation/pages/investment_form_page.dart';
+import 'package:lar_em_dia/features/investments/presentation/widgets/allocation_card.dart';
 import 'package:lar_em_dia/features/investments/presentation/widgets/evolution_chart.dart';
 import 'package:lar_em_dia/features/investments/presentation/widgets/funds_section.dart';
 import 'package:lar_em_dia/features/investments/presentation/widgets/goal_split_bar.dart';
@@ -49,7 +50,7 @@ class InvestmentsPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final state = context.watch<PortfolioCubit>().state;
     final loaded = switch (state) {
-      Loaded(:final value) when !value.portfolio.isEmpty => value,
+      Loaded(:final value) when !value.isEmpty => value,
       _ => null,
     };
     return Scaffold(
@@ -91,8 +92,7 @@ class InvestmentsPage extends StatelessWidget {
           message: error.localized(l10n),
           onRetry: () => unawaited(context.read<PortfolioCubit>().load()),
         ),
-        Loaded(:final value) when value.portfolio.isEmpty =>
-          const _EmptyInvestments(),
+        Loaded(:final value) when value.isEmpty => const _EmptyInvestments(),
         Loaded(:final value) => _PortfolioContent(view: value),
       },
     );
@@ -170,8 +170,6 @@ class _PortfolioContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final positions = view.visiblePositions;
     return RefreshIndicator(
       onRefresh: () => Future.wait([
         context.read<PortfolioCubit>().load(quiet: true),
@@ -184,42 +182,90 @@ class _PortfolioContent extends StatelessWidget {
             alwaysShow: true,
             padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
           ),
-          _Summary(totals: view.portfolio.totals),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: GoalSplitBar(goals: view.portfolio.goals),
+          if (view.assetClasses.length > 1) _ClassFilter(view: view),
+          _Summary(
+            figures: view.figures,
+            realizedCents: view.showsRealized
+                ? view.portfolio.totals.realizedCents
+                : null,
           ),
+          if (!view.portfolio.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: GoalSplitBar(goals: view.portfolio.goals),
+            ),
           if (view.income case final income? when !income.isEmpty)
             _IncomeCard(income: income),
           if (view.recentHistory.length > 1) _MiniEvolution(view: view),
+          if (view.netWorth?.allocation case final allocation?
+              when allocation.isNotEmpty)
+            AllocationCard(allocation: allocation),
           const FundsSection(padding: EdgeInsets.fromLTRB(16, 16, 16, 0)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: SegmentedButton<InvestmentGoal?>(
-              segments: [
-                ButtonSegment(value: null, label: Text(l10n.investmentsAll)),
-                for (final goal in InvestmentGoal.values)
-                  ButtonSegment(value: goal, label: Text(goal.label(l10n))),
-              ],
-              selected: {view.filter},
-              showSelectedIcon: false,
-              onSelectionChanged: (selection) =>
-                  context.read<PortfolioCubit>().filter(selection.first),
-            ),
+          if (!view.portfolio.isEmpty) ..._positions(context, view),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _positions(BuildContext context, PortfolioView view) {
+    final l10n = AppLocalizations.of(context);
+    final positions = view.visiblePositions;
+    return [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: SegmentedButton<InvestmentGoal?>(
+          segments: [
+            ButtonSegment(value: null, label: Text(l10n.investmentsAll)),
+            for (final goal in InvestmentGoal.values)
+              ButtonSegment(value: goal, label: Text(goal.label(l10n))),
+          ],
+          selected: {view.filter},
+          showSelectedIcon: false,
+          onSelectionChanged: (selection) =>
+              context.read<PortfolioCubit>().filter(selection.first),
+        ),
+      ),
+      if (positions.isEmpty)
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            l10n.investmentsNoPositionsInGoal,
+            textAlign: TextAlign.center,
           ),
-          if (positions.isEmpty)
+        ),
+      for (final position in positions)
+        PositionTile(
+          position: position,
+          onTap: () => unawaited(
+            context.push<void>(AppRoutes.assetDetail(position.ticker)),
+          ),
+        ),
+    ];
+  }
+}
+
+class _ClassFilter extends StatelessWidget {
+  const new({required this.view});
+
+  final PortfolioView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final cubit = context.read<PortfolioCubit>();
+    return SingleChildScrollView(
+      key: const Key('investments_class_filter'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Row(
+        children: [
+          for (final assetClass in [null, ...view.assetClasses])
             Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text(
-                l10n.investmentsNoPositionsInGoal,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          for (final position in positions)
-            PositionTile(
-              position: position,
-              onTap: () => unawaited(
-                context.push<void>(AppRoutes.assetDetail(position.ticker)),
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(assetClass?.label(l10n) ?? l10n.investmentsAll),
+                selected: view.assetClass == assetClass,
+                onSelected: (_) => cubit.filterClass(assetClass),
               ),
             ),
         ],
@@ -229,9 +275,10 @@ class _PortfolioContent extends StatelessWidget {
 }
 
 class _Summary extends StatelessWidget {
-  const new({required this.totals});
+  const new({required this.figures, this.realizedCents});
 
-  final PortfolioTotals totals;
+  final SummaryFigures figures;
+  final int? realizedCents;
 
   @override
   Widget build(BuildContext context) {
@@ -251,10 +298,7 @@ class _Summary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(l10n.investmentsNetWorth, style: theme.textTheme.labelLarge),
-          MoneyText(
-            totals.marketValueCents,
-            style: theme.textTheme.headlineMedium,
-          ),
+          MoneyText(figures.valueCents, style: theme.textTheme.headlineMedium),
           const SizedBox(height: 12),
           Wrap(
             spacing: 24,
@@ -262,7 +306,7 @@ class _Summary extends StatelessWidget {
             children: [
               figure(
                 l10n.investmentsContributed,
-                MoneyText(totals.contributedCents),
+                MoneyText(figures.contributedCents),
               ),
               figure(
                 l10n.investmentsGain,
@@ -270,15 +314,15 @@ class _Summary extends StatelessWidget {
                   spacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    MoneyText(totals.gainCents, signed: true, colored: true),
-                    GainText(totals.gainBps),
+                    MoneyText(figures.gainCents, signed: true, colored: true),
+                    GainText(figures.gainBps),
                   ],
                 ),
               ),
-              if (totals.realizedCents != 0)
+              if (realizedCents case final realized?)
                 figure(
                   l10n.investmentsRealized,
-                  MoneyText(totals.realizedCents, signed: true, colored: true),
+                  MoneyText(realized, signed: true, colored: true),
                 ),
             ],
           ),
@@ -347,7 +391,12 @@ class _MiniEvolution extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => unawaited(context.push<void>(AppRoutes.investmentHistory)),
+        onTap: () => unawaited(
+          context.push<void>(
+            AppRoutes.investmentHistory,
+            extra: view.assetClass,
+          ),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(

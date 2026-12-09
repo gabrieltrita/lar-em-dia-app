@@ -296,6 +296,51 @@ void main() {
     expect(adapter.requests.single.path, '/portfolio/history');
   });
 
+  test('loads the net worth by class, ignoring unknown classes', () async {
+    Map<String, int> slice(int contributed, int value) => {
+      'contributed_cents': contributed,
+      'value_cents': value,
+    };
+    final repository = build(
+      (_) => ok({
+        'totals': {...slice(800000, 860000), 'gain_cents': 60000},
+        'classes': [
+          {'key': 'fii', ...slice(300000, 330000), 'gain_cents': 30000},
+          {'key': 'reserve', ...slice(200000, 210000), 'gain_cents': 10000},
+          {'key': 'vgbl', ...slice(300000, 320000), 'gain_cents': 20000},
+          {'key': 'gold', ...slice(1, 1), 'gain_cents': 0},
+        ],
+        'allocation': [
+          {'group': 'fiis', 'value_cents': 330000, 'share_bps': 5077},
+          {'group': 'pension', 'value_cents': 320000, 'share_bps': 4923},
+          {'group': 'art', 'value_cents': 1, 'share_bps': 0},
+        ],
+        'history': [
+          {
+            'month': '2026-10',
+            ...slice(500000, 510000),
+            'classes': {
+              'reserve': slice(200000, 205000),
+              'vgbl': slice(300000, 305000),
+            },
+          },
+          {
+            'month': '2026-11',
+            ...slice(800000, 860000),
+            'classes': {
+              'fii': slice(300000, 330000),
+              'reserve': slice(200000, 210000),
+              'vgbl': slice(300000, 320000),
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(await repository.netWorth(), netWorth);
+    expect(adapter.requests.single.path, '/portfolio/net_worth');
+  });
+
   test('lists the transactions of a ticker', () async {
     final repository = build(
       (_) => ok([
