@@ -111,6 +111,83 @@ void main() {
       expect(popped, [true]);
     });
 
+    testWidgets('creates an investment fund with the amount and its date', (
+      tester,
+    ) async {
+      when(() => repository.createAccount(any())).thenAnswer((_) async => fund);
+      await pumpForm(
+        tester,
+        BlocProvider(
+          create: (_) => ReserveAccountFormCubit(repository),
+          child: ReserveAccountFormPage(
+            purpose: ReservePurpose.investment,
+            today: today,
+          ),
+        ),
+      );
+      expect(find.text('Novo fundo'), findsOneWidget);
+      expect(find.text('Fundo atrelado ao CDI'), findsOneWidget);
+
+      await tester.enterText(name, 'BTG AUVP Infra CDI');
+      await tester.enterText(
+        find.byKey(const Key('reserve_account_cdi')),
+        '105',
+      );
+      await tester.tap(find.byKey(const Key('reserve_account_exempt')));
+      await tester.enterText(anchor, '5.000,00');
+      await tester.tap(find.byKey(const Key('reserve_account_anchor_on')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('9'));
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      verify(
+        () => repository.createAccount(
+          const ReserveAccountDraft(
+            name: 'BTG AUVP Infra CDI',
+            kind: ReserveKind.fund,
+            cdiPercentBps: 10500,
+            taxExempt: true,
+            purpose: ReservePurpose.investment,
+          ),
+        ),
+      ).called(1);
+      verify(
+        () => repository.createMovement(
+          ReserveMovementDraft(
+            accountId: fund.id,
+            kind: ReserveMovementKind.anchor,
+            movedOn: DateTime(2026, 11, 9),
+            amountCents: 500000,
+          ),
+        ),
+      ).called(1);
+    });
+
+    testWidgets('edits a fund keeping its purpose', (tester) async {
+      await pump(tester, fund);
+
+      expect(find.text('Editar fundo'), findsOneWidget);
+      expect(find.byKey(const Key('reserve_account_anchor_on')), findsNothing);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+
+      verify(
+        () => repository.updateAccount(
+          fund.id,
+          const ReserveAccountDraft(
+            name: 'BTG AUVP Infra CDI',
+            kind: ReserveKind.fund,
+            cdiPercentBps: 10500,
+            taxExempt: true,
+            purpose: ReservePurpose.investment,
+          ),
+        ),
+      ).called(1);
+    });
+
     testWidgets('creates an exempt CDB without a balance', (tester) async {
       await pump(tester);
 

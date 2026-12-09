@@ -87,21 +87,31 @@ abstract class ReserveAccountDetail with _$ReserveAccountDetail {
 
 @injectable
 class ReserveAccountCubit extends Cubit<LoadState<ReserveAccountDetail>> {
-  new(this._repository, @factoryParam this.accountId)
-    : super(const LoadState<ReserveAccountDetail>.loading());
+  new(
+    this._repository,
+    @factoryParam this.accountId,
+    @factoryParam ReservePurpose? purpose,
+  ) : purpose = purpose ?? ReservePurpose.reserve,
+      super(const LoadState<ReserveAccountDetail>.loading());
 
   final ReserveRepository _repository;
   final String accountId;
+  final ReservePurpose purpose;
+
+  Future<List<ReserveAccount>> _accounts() async =>
+      purpose == ReservePurpose.investment
+      ? (await _repository.funds()).accounts
+      : (await _repository.summary()).accounts;
 
   Future<void> load({bool quiet = false}) async {
     if (!quiet || state is! Loaded<ReserveAccountDetail>) {
       emit(const LoadState<ReserveAccountDetail>.loading());
     }
     try {
-      final summary = _repository.summary();
+      final accounts = _accounts();
       final movements = _repository.movements(accountId);
-      await Future.wait([summary, movements]);
-      final account = (await summary).accounts
+      await Future.wait([accounts, movements]);
+      final account = (await accounts)
           .where((account) => account.id == accountId)
           .firstOrNull;
       emit(
@@ -135,6 +145,24 @@ class ReserveAccountCubit extends Cubit<LoadState<ReserveAccountDetail>> {
       return null;
     } on ApiError catch (error) {
       return error;
+    }
+  }
+}
+
+@injectable
+class FundsCubit extends Cubit<LoadState<FundSummary>> {
+  new(this._repository) : super(const LoadState<FundSummary>.loading());
+
+  final ReserveRepository _repository;
+
+  Future<void> load({bool quiet = false}) async {
+    if (!quiet || state is! Loaded<FundSummary>) {
+      emit(const LoadState<FundSummary>.loading());
+    }
+    try {
+      emit(LoadState.loaded(await _repository.funds()));
+    } on ApiError catch (error) {
+      emit(LoadState.failure(error));
     }
   }
 }

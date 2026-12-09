@@ -1283,6 +1283,28 @@
   "reserveKindSavings": "Poupança",
   "reserveKindIdle": "Conta parada",
   "reserveKindFixedRate": "Taxa fixa",
+  "reserveKindFund": "Fundo atrelado ao CDI",
+  "fundsTitle": "Fundos e renda fixa",
+  "fundsAdd": "Adicionar fundo",
+  "fundsEmpty": "Tem um fundo de renda fixa, DI ou de infraestrutura? Cadastre aqui com o valor aplicado e o % do CDI que ele rende para acompanhar e projetar.",
+  "fundsTotal": "Total líquido estimado",
+  "fundNewTitle": "Novo fundo",
+  "fundEditTitle": "Editar fundo",
+  "fundNameHelper": "Por exemplo: BTG AUVP Infra CDI",
+  "fundExempt": "Isento de IR (fundo de infraestrutura incentivado)",
+  "fundAnchor": "Valor aplicado",
+  "fundAnchorHelper": "Opcional. Deixe em branco para lançar as aplicações uma a uma.",
+  "fundAnchorOn": "Data da aplicação",
+  "fundDelete": "Excluir fundo",
+  "fundDeleteTitle": "Excluir fundo?",
+  "fundDeleteMessage": "{name} e os movimentos dele saem dos investimentos. Os lançamentos ligados também saem do saldo.",
+  "@fundDeleteMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "reserveRateCdi": "{percent} do CDI",
   "@reserveRateCdi": {
     "placeholders": {

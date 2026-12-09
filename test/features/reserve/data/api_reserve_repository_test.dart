@@ -179,6 +179,7 @@ void main() {
       'cdi_percent_bps': 11000,
       'annual_rate_bps': null,
       'tax_exempt': true,
+      'purpose': 'reserve',
     });
   });
 
@@ -199,6 +200,57 @@ void main() {
       'cdi_percent_bps': null,
       'annual_rate_bps': null,
       'tax_exempt': false,
+      'purpose': 'reserve',
+    });
+  });
+
+  test('loads the investment funds valued today', () async {
+    final repository = build(
+      (_) => ok({
+        'totals': valueJson(fundValue),
+        'accounts': [
+          {
+            ...treasuryJson,
+            ...valueJson(fundValue),
+            'id': fund.id,
+            'name': 'BTG AUVP Infra CDI',
+            'kind': 'fund',
+            'purpose': 'investment',
+            'cdi_percent_bps': 10500,
+            'tax_exempt': true,
+          },
+        ],
+        'rates_as_of': '2026-12-08',
+      }),
+    );
+
+    expect(
+      await repository.funds(),
+      fundSummary.copyWith(ratesAsOf: DateTime(2026, 12, 8)),
+    );
+    expect(adapter.requests.single.path, '/portfolio/funds');
+  });
+
+  test('creates an investment fund', () async {
+    final repository = build((_) => ok({...treasuryJson, 'kind': 'fund'}));
+
+    await repository.createAccount(
+      const ReserveAccountDraft(
+        name: 'BTG AUVP Infra CDI',
+        kind: ReserveKind.fund,
+        cdiPercentBps: 10500,
+        taxExempt: true,
+        purpose: ReservePurpose.investment,
+      ),
+    );
+
+    expect(adapter.requests.single.data, {
+      'name': 'BTG AUVP Infra CDI',
+      'kind': 'fund',
+      'purpose': 'investment',
+      'cdi_percent_bps': 10500,
+      'annual_rate_bps': null,
+      'tax_exempt': true,
     });
   });
 

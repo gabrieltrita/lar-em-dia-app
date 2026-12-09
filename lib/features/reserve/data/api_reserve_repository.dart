@@ -13,6 +13,7 @@ class ApiReserveRepository implements ReserveRepository {
   static const reservePath = '/reserve';
   static const accountsPath = '/reserve_accounts';
   static const movementsPath = '/reserve_movements';
+  static const fundsPath = '/portfolio/funds';
   static const movementsLimit = 100;
 
   final ApiClient _client;
@@ -23,6 +24,15 @@ class ApiReserveRepository implements ReserveRepository {
     final response = await _client.get<ReserveSummary>(
       reservePath,
       decode: _summary,
+    );
+    return response.data;
+  }
+
+  @override
+  Future<FundSummary> funds() async {
+    final response = await _client.get<FundSummary>(
+      fundsPath,
+      decode: (data) => FundSummaryDto.fromJson(data! as Json).toDomain(),
     );
     return response.data;
   }
@@ -128,6 +138,7 @@ class ApiReserveRepository implements ReserveRepository {
   static Json _accountBody(ReserveAccountDraft draft) => {
     'name': draft.name,
     'kind': ReserveWire.kind(draft.kind),
+    'purpose': draft.purpose.name,
     'cdi_percent_bps': draft.kind.usesCdiPercent ? draft.cdiPercentBps : null,
     'annual_rate_bps': draft.kind.usesAnnualRate ? draft.annualRateBps : null,
     'tax_exempt': draft.kind.canBeExempt && draft.taxExempt,

@@ -56,10 +56,13 @@ class ReserveAccountPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final cubit = context.read<ReserveAccountCubit>();
     final changes = context.read<FinanceChanges>();
+    final isFund = account.purpose == ReservePurpose.investment;
     final confirmed = await confirmDeletion(
       context,
-      title: l10n.reserveAccountDeleteTitle,
-      message: l10n.reserveAccountDeleteMessage(account.name),
+      title: isFund ? l10n.fundDeleteTitle : l10n.reserveAccountDeleteTitle,
+      message: isFund
+          ? l10n.fundDeleteMessage(account.name)
+          : l10n.reserveAccountDeleteMessage(account.name),
     );
     if (!confirmed || !context.mounted) {
       return;
@@ -112,7 +115,11 @@ class ReserveAccountPage extends StatelessWidget {
                 ),
                 PopupMenuItem(
                   value: _AccountAction.delete,
-                  child: Text(l10n.reserveAccountDelete),
+                  child: Text(
+                    detail.account.purpose == ReservePurpose.investment
+                        ? l10n.fundDelete
+                        : l10n.reserveAccountDelete,
+                  ),
                 ),
               ],
             ),

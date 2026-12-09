@@ -96,6 +96,7 @@ abstract final class AppRoutes {
   static const reserve = '$investments/reserve';
   static const reserveAccountForm = '$reserve/accounts/new';
   static const reserveMovementForm = '$reserve/movements/new';
+  static const fundForm = '$investments/funds/new';
   static const allocation = '/allocation';
   static const allocationTargetForm = '$allocation/target';
   static const more = '/more';
@@ -117,6 +118,8 @@ abstract final class AppRoutes {
   static String assetDetail(String ticker) => '$investments/assets/$ticker';
 
   static String reserveAccount(String id) => '$reserve/accounts/$id';
+
+  static String fund(String id) => '$investments/funds/$id';
 
   static String simulationEntry(EntryKind kind) => '$simulation/${kind.name}';
 
@@ -250,7 +253,14 @@ GoRouter buildRouter(SessionCubit sessionCubit) => GoRouter(
             create: getIt.get<PortfolioCubit>,
             start: (cubit) => cubit.load(),
             reload: (cubit) => cubit.load(quiet: true),
-            child: _reserveCard(const InvestmentsPage()),
+            child: _reserveCard(
+              _reloading(
+                create: getIt.get<FundsCubit>,
+                start: (cubit) => cubit.load(),
+                reload: (cubit) => cubit.load(quiet: true),
+                child: const InvestmentsPage(),
+              ),
+            ),
           ),
         ),
         _branch(
@@ -376,6 +386,27 @@ GoRouter buildRouter(SessionCubit sessionCubit) => GoRouter(
         create: (_) => getIt<ReserveMovementFormCubit>(),
         child: ReserveMovementFormPage(
           args: state.extra! as ReserveMovementFormArgs,
+        ),
+      ),
+    ),
+    formRoute(
+      path: AppRoutes.fundForm,
+      builder: (context, state) => BlocProvider(
+        create: (_) => getIt<ReserveAccountFormCubit>(),
+        child: const ReserveAccountFormPage(purpose: ReservePurpose.investment),
+      ),
+    ),
+    GoRoute(
+      path: AppRoutes.fund(':id'),
+      builder: (context, state) => _withChanges(
+        _reloading(
+          create: () => getIt<ReserveAccountCubit>(
+            param1: state.pathParameters['id'],
+            param2: ReservePurpose.investment,
+          ),
+          start: (cubit) => cubit.load(),
+          reload: (cubit) => cubit.load(quiet: true),
+          child: const ReserveAccountPage(),
         ),
       ),
     ),

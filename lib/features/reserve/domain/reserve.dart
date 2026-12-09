@@ -7,13 +7,31 @@ enum ReserveKind {
   cdb,
   savings,
   idle,
-  fixedRate;
+  fixedRate,
+  fund;
 
-  bool get usesCdiPercent => this == cdb;
+  bool get usesCdiPercent => this == cdb || this == fund;
 
   bool get usesAnnualRate => this == fixedRate;
 
-  bool get canBeExempt => this == cdb || this == fixedRate;
+  bool get canBeExempt => this == cdb || this == fixedRate || this == fund;
+}
+
+enum ReservePurpose {
+  reserve,
+  investment;
+
+  ReserveKind get defaultKind =>
+      this == investment ? ReserveKind.fund : ReserveKind.selicTreasury;
+
+  List<ReserveKind> get kinds => this == investment
+      ? const [
+          ReserveKind.fund,
+          ReserveKind.cdb,
+          ReserveKind.selicTreasury,
+          ReserveKind.fixedRate,
+        ]
+      : ReserveKind.values;
 }
 
 enum ReserveMovementKind {
@@ -54,6 +72,7 @@ abstract class ReserveAccount with _$ReserveAccount {
     int? cdiPercentBps,
     int? annualRateBps,
     @Default(false) bool taxExempt,
+    @Default(ReservePurpose.reserve) ReservePurpose purpose,
     @Default(ReserveValue.empty) ReserveValue value,
   }) = _ReserveAccount;
 }
@@ -66,6 +85,7 @@ abstract class ReserveAccountDraft with _$ReserveAccountDraft {
     int? cdiPercentBps,
     int? annualRateBps,
     @Default(false) bool taxExempt,
+    @Default(ReservePurpose.reserve) ReservePurpose purpose,
   }) = _ReserveAccountDraft;
 }
 
@@ -129,6 +149,19 @@ abstract class ReserveSummary with _$ReserveSummary {
   bool get isEmpty => accounts.isEmpty;
 
   bool has(ReserveAlert alert) => alerts.contains(alert);
+}
+
+@freezed
+abstract class FundSummary with _$FundSummary {
+  const factory({
+    required ReserveValue totals,
+    required List<ReserveAccount> accounts,
+    DateTime? ratesAsOf,
+  }) = _FundSummary;
+
+  const new _();
+
+  bool get isEmpty => accounts.isEmpty;
 }
 
 @freezed

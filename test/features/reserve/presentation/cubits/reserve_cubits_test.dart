@@ -101,7 +101,7 @@ void main() {
 
     blocTest<ReserveAccountCubit, LoadState<ReserveAccountDetail>>(
       'loads the account with the latest movements first',
-      build: () => ReserveAccountCubit(repository, treasury.id),
+      build: () => ReserveAccountCubit(repository, treasury.id, null),
       act: (cubit) => cubit.load(),
       expect: () => [
         const LoadState<ReserveAccountDetail>.loading(),
@@ -113,7 +113,7 @@ void main() {
       'reports an account that no longer exists',
       setUp: () =>
           when(() => repository.movements('gone')).thenAnswer((_) async => []),
-      build: () => ReserveAccountCubit(repository, 'gone'),
+      build: () => ReserveAccountCubit(repository, 'gone', null),
       act: (cubit) => cubit.load(),
       expect: () => const [
         LoadState<ReserveAccountDetail>.loading(),
@@ -124,7 +124,7 @@ void main() {
     blocTest<ReserveAccountCubit, LoadState<ReserveAccountDetail>>(
       'reports a failure',
       setUp: () => when(repository.summary).thenThrow(failure),
-      build: () => ReserveAccountCubit(repository, treasury.id),
+      build: () => ReserveAccountCubit(repository, treasury.id, null),
       act: (cubit) => cubit.load(),
       expect: () => const [
         LoadState<ReserveAccountDetail>.loading(),
@@ -137,7 +137,7 @@ void main() {
       setUp: () =>
           when(() => repository.deleteMovement(depositMovement))
               .thenAnswer((_) async {}),
-      build: () => ReserveAccountCubit(repository, treasury.id),
+      build: () => ReserveAccountCubit(repository, treasury.id, null),
       seed: () => LoadState.loaded(detail),
       act: (cubit) async {
         expect(await cubit.deleteMovement(depositMovement), isNull);
@@ -150,7 +150,7 @@ void main() {
       setUp: () =>
           when(() => repository.deleteMovement(depositMovement))
               .thenThrow(refused),
-      build: () => ReserveAccountCubit(repository, treasury.id),
+      build: () => ReserveAccountCubit(repository, treasury.id, null),
       act: (cubit) async {
         expect(await cubit.deleteMovement(depositMovement), refused);
       },
@@ -162,7 +162,7 @@ void main() {
       setUp: () =>
           when(() => repository.deleteAccount(treasury.id))
               .thenAnswer((_) async {}),
-      build: () => ReserveAccountCubit(repository, treasury.id),
+      build: () => ReserveAccountCubit(repository, treasury.id, null),
       act: (cubit) async {
         expect(await cubit.deleteAccount(), isNull);
       },
@@ -173,11 +173,59 @@ void main() {
       'returns the error of an account deletion',
       setUp: () =>
           when(() => repository.deleteAccount(treasury.id)).thenThrow(failure),
-      build: () => ReserveAccountCubit(repository, treasury.id),
+      build: () => ReserveAccountCubit(repository, treasury.id, null),
       act: (cubit) async {
         expect(await cubit.deleteAccount(), failure);
       },
       expect: () => const <LoadState<ReserveAccountDetail>>[],
+    );
+  });
+
+  group('ReserveAccountCubit for an investment fund', () {
+    blocTest<ReserveAccountCubit, LoadState<ReserveAccountDetail>>(
+      'loads the account from the funds instead of the reserve',
+      setUp: () {
+        repository.stubFunds(fundSummary);
+        when(() => repository.movements(fund.id))
+            .thenAnswer((_) async => [anchorMovement]);
+      },
+      build: () =>
+          ReserveAccountCubit(repository, fund.id, ReservePurpose.investment),
+      act: (cubit) => cubit.load(),
+      expect: () => [
+        const LoadState<ReserveAccountDetail>.loading(),
+        LoadState.loaded(
+          ReserveAccountDetail(account: fund, movements: [anchorMovement]),
+        ),
+      ],
+      verify: (_) => verifyNever(repository.summary),
+    );
+  });
+
+  group('FundsCubit', () {
+    blocTest<FundsCubit, LoadState<FundSummary>>(
+      'loads the funds and keeps them while reloading quietly',
+      setUp: () => repository.stubFunds(fundSummary),
+      build: () => FundsCubit(repository),
+      act: (cubit) async {
+        await cubit.load();
+        await cubit.load(quiet: true);
+      },
+      expect: () => const [
+        LoadState<FundSummary>.loading(),
+        LoadState<FundSummary>.loaded(fundSummary),
+      ],
+    );
+
+    blocTest<FundsCubit, LoadState<FundSummary>>(
+      'reports a failure',
+      setUp: () => when(repository.funds).thenThrow(failure),
+      build: () => FundsCubit(repository),
+      act: (cubit) => cubit.load(),
+      expect: () => const [
+        LoadState<FundSummary>.loading(),
+        LoadState<FundSummary>.failure(failure),
+      ],
     );
   });
 
