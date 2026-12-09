@@ -45,6 +45,8 @@ Future<void> pumpPage(
         AppRoutes.reserveAccountForm,
         AppRoutes.reserveMovementForm,
         AppRoutes.reserveAccount(':id'),
+        AppRoutes.fundForm,
+        AppRoutes.fund(':id'),
         AppRoutes.allocation,
         AppRoutes.allocationTargetForm,
         AppRoutes.more,

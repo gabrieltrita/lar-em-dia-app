@@ -50,6 +50,28 @@ const idle = ReserveAccount(
   value: idleValue,
 );
 
+const fundValue = ReserveValue(
+  grossCents: 503000,
+  netCents: 503000,
+  investedCents: 500000,
+  yieldCents: 3000,
+  taxCents: 0,
+);
+
+const fund = ReserveAccount(
+  id: 'reserve-account-4',
+  name: 'BTG AUVP Infra CDI',
+  kind: ReserveKind.fund,
+  cdiPercentBps: 10500,
+  taxExempt: true,
+  purpose: ReservePurpose.investment,
+  value: fundValue,
+);
+
+const fundSummary = FundSummary(totals: fundValue, accounts: [fund]);
+
+const emptyFunds = FundSummary(totals: ReserveValue.empty, accounts: []);
+
 const reserveTotals = ReserveValue(
   grossCents: 1400000,
   netCents: 1390000,
@@ -186,3 +208,20 @@ Widget withReserveCard(
   ),
   child: child,
 );
+
+Widget withFunds(
+  Widget child, {
+  FundSummary summary = emptyFunds,
+  ReserveRepository? repository,
+}) => BlocProvider(
+  create: (_) => started(
+    FundsCubit(repository ?? (MockReserveRepository()..stubFunds(summary))),
+    (cubit) => cubit.load(),
+  ),
+  child: child,
+);
+
+extension StubFunds on MockReserveRepository {
+  void stubFunds(FundSummary summary) =>
+      when(funds).thenAnswer((_) async => summary);
+}
