@@ -1138,6 +1138,7 @@
   },
   "categoryReserveDeposit": "Depósito na reserva de emergência",
   "categoryReserveWithdrawal": "Resgate da reserva de emergência",
+  "categorySurplusAllocation": "Distribuição da sobra",
   "errorInsufficientReserve": "Não dá para fazer isso: um resgate depois desta data ficaria sem dinheiro suficiente no pote.",
   "validationInsufficientReserve": "O pote não tem esse valor nesta data",
   "validationAnchorNotAllowed": "O saldo atual não mexe no saldo da conta",
