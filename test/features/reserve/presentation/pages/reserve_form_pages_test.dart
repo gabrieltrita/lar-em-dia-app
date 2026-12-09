@@ -125,7 +125,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Novo fundo'), findsOneWidget);
+      expect(find.text('Novo investimento'), findsOneWidget);
       expect(find.text('Fundo atrelado ao CDI'), findsOneWidget);
 
       await tester.enterText(name, 'BTG AUVP Infra CDI');
@@ -169,7 +169,7 @@ void main() {
     testWidgets('edits a fund keeping its purpose', (tester) async {
       await pump(tester, fund);
 
-      expect(find.text('Editar fundo'), findsOneWidget);
+      expect(find.text('Editar investimento'), findsOneWidget);
       expect(find.byKey(const Key('reserve_account_anchor_on')), findsNothing);
       await tester.tap(save);
       await tester.pumpAndSettle();

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lar_em_dia/core/network/api_error.dart';
 import 'package:lar_em_dia/core/routing/app_router.dart';
 import 'package:lar_em_dia/features/entries/data/finance_cache.dart';
+import 'package:lar_em_dia/features/investments/domain/net_worth.dart';
 import 'package:lar_em_dia/features/investments/presentation/cubits/investment_cubits.dart';
 import 'package:lar_em_dia/features/investments/presentation/pages/investment_form_page.dart';
 import 'package:lar_em_dia/features/investments/presentation/pages/investments_page.dart';
@@ -27,6 +28,7 @@ void main() {
     repository = MockInvestmentRepository();
     when(repository.portfolio).thenAnswer((_) async => portfolio);
     when(repository.history).thenAnswer((_) async => history);
+    when(repository.netWorth).thenThrow(noNetWorth);
     when(repository.income).thenAnswer((_) async => noIncome);
     changes = FinanceChanges(FinanceCache());
     notified = 0;
@@ -220,7 +222,7 @@ void main() {
   testWidgets('lists the funds and opens one', (tester) async {
     await pump(tester, funds: fundSummary);
 
-    expect(find.text('Fundos e renda fixa'), findsOneWidget);
+    expect(find.text('Fundos, renda fixa e outros'), findsOneWidget);
     expect(find.text('BTG AUVP Infra CDI'), findsOneWidget);
     expect(
       find.text('Fundo atrelado ao CDI · 105% do CDI · isento de IR'),
@@ -240,13 +242,66 @@ void main() {
     when(repository.history).thenAnswer((_) async => []);
     await pump(tester);
 
-    expect(find.textContaining('fundo de renda fixa'), findsOneWidget);
+    expect(find.textContaining('previdência (VGBL/PGBL)'), findsOneWidget);
     await tester.tap(find.byKey(const Key('funds_add')));
     await tester.pumpAndSettle();
     expect(find.text(routeMarker(AppRoutes.fundForm)), findsOneWidget);
     await tester.tap(find.text(savedAndBack));
     await tester.pumpAndSettle();
     expect(notified, 1);
+  });
+
+  testWidgets('sums every class, filters by class and shows the allocation', (
+    tester,
+  ) async {
+    when(repository.netWorth).thenAnswer((_) async => netWorth);
+    await pump(tester);
+    expect(find.text(r'R$ 8.600,00'), findsOneWidget);
+    final list = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Scrollable &&
+              widget.axisDirection == AxisDirection.down,
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.text('Distribuição'),
+      300,
+      scrollable: list,
+    );
+    expect(find.text('Distribuição'), findsOneWidget);
+    expect(find.textContaining('Previdência 49,23%'), findsOneWidget);
+    expect(find.textContaining('FIIs 50,77%'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const Key('investments_class_filter'), skipOffstage: false),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Previdência VGBL'));
+    await tester.pumpAndSettle();
+    expect(find.text(r'R$ 3.200,00'), findsWidgets);
+    expect(find.text('Lucro realizado'), findsNothing);
+
+    await tester.tap(find.text('Ver tudo'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(routeMarker(AppRoutes.investmentHistory, AssetClass.vgbl)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows the net worth without stock positions', (tester) async {
+    when(repository.portfolio).thenAnswer((_) async => emptyPortfolio);
+    when(repository.netWorth).thenAnswer(
+      (_) async => netWorth.copyWith(
+        classes: {AssetClass.vgbl: netWorth.classes[AssetClass.vgbl]!},
+      ),
+    );
+    await pump(tester);
+
+    expect(find.text('Acompanhe seus investimentos'), findsNothing);
+    expect(find.byKey(const Key('investments_class_filter')), findsNothing);
+    expect(find.text('Todos'), findsNothing);
   });
 
   testWidgets('retries a failed load', (tester) async {

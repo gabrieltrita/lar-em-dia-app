@@ -171,6 +171,7 @@ void main() {
           .thenAnswer((_) async => [anchorMovement]);
       when(investments.portfolio).thenAnswer((_) async => portfolio);
       when(investments.history).thenAnswer((_) async => history);
+      when(investments.netWorth).thenThrow(noNetWorth);
       when(investments.income).thenAnswer((_) async => passiveIncome);
       when(() => investments.screen(any()))
           .thenAnswer((_) async => ScreenerPage(assets: [hglgScreened]));
@@ -548,7 +549,7 @@ void main() {
 
       unawaited(router.push(AppRoutes.fundForm));
       await tester.pumpAndSettle();
-      expect(find.text('Novo fundo'), findsOneWidget);
+      expect(find.text('Novo investimento'), findsOneWidget);
     });
 
     testWidgets('opens the leftover split and its form only with arguments', (
