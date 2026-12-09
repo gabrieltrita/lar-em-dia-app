@@ -3,6 +3,8 @@ import 'package:lar_em_dia/features/reserve/domain/reserve.dart';
 abstract interface class ReserveRepository {
   Future<ReserveSummary> summary();
 
+  Future<FundSummary> funds();
+
   Future<ReserveSummary> updateGoal({required int months, int? cents});
 
   Future<ReserveProjection> projection(int months);

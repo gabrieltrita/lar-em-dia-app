@@ -12,6 +12,7 @@ abstract final class ReserveWire {
     ReserveKind.savings: 'savings',
     ReserveKind.idle: 'idle',
     ReserveKind.fixedRate: 'fixed_rate',
+    ReserveKind.fund: 'fund',
   };
 
   static const Map<ReserveAlert, String> alerts = {
@@ -24,6 +25,9 @@ abstract final class ReserveWire {
 
   static ReserveKind parseKind(String value) =>
       kinds.entries.firstWhere((entry) => entry.value == value).key;
+
+  static ReservePurpose parsePurpose(String value) =>
+      ReservePurpose.values.byName(value);
 
   static ReserveMovementKind parseMovementKind(String value) =>
       ReserveMovementKind.values.byName(value);
@@ -46,6 +50,7 @@ abstract class ReserveAccountDto with _$ReserveAccountDto {
     int? cdiPercentBps,
     int? annualRateBps,
     @Default(false) bool taxExempt,
+    @Default('reserve') String purpose,
     @Default(0) int grossCents,
     @Default(0) int netCents,
     @Default(0) int investedCents,
@@ -65,6 +70,7 @@ abstract class ReserveAccountDto with _$ReserveAccountDto {
     cdiPercentBps: cdiPercentBps,
     annualRateBps: annualRateBps,
     taxExempt: taxExempt,
+    purpose: ReserveWire.parsePurpose(purpose),
     value: ReserveValue(
       grossCents: grossCents,
       netCents: netCents,
@@ -158,6 +164,25 @@ abstract class ReserveSummaryDto with _$ReserveSummaryDto {
     goal: goal.toDomain(),
     suggestion: suggestion?.toDomain(),
     alerts: ReserveWire.parseAlerts(alerts),
+    ratesAsOf: ReserveWire.parseDate(ratesAsOf),
+  );
+}
+
+@freezed
+abstract class FundSummaryDto with _$FundSummaryDto {
+  const factory({
+    required ReserveValueDto totals,
+    required List<ReserveAccountDto> accounts,
+    String? ratesAsOf,
+  }) = _FundSummaryDto;
+
+  const new _();
+
+  factory fromJson(Map<String, dynamic> json) => _$FundSummaryDtoFromJson(json);
+
+  FundSummary toDomain() => FundSummary(
+    totals: totals.toDomain(),
+    accounts: [for (final account in accounts) account.toDomain()],
     ratesAsOf: ReserveWire.parseDate(ratesAsOf),
   );
 }

@@ -9,6 +9,7 @@ extension ReserveKindLabel on ReserveKind {
     ReserveKind.savings => l10n.reserveKindSavings,
     ReserveKind.idle => l10n.reserveKindIdle,
     ReserveKind.fixedRate => l10n.reserveKindFixedRate,
+    ReserveKind.fund => l10n.reserveKindFund,
   };
 }
 
@@ -23,9 +24,8 @@ extension ReserveMovementKindLabel on ReserveMovementKind {
 extension ReserveAccountDescription on ReserveAccount {
   String description(AppLocalizations l10n) {
     final rate = switch ((kind, cdiPercentBps, annualRateBps)) {
-      (ReserveKind.cdb, final int bps, _) => l10n.reserveRateCdi(
-        Rates.percentFromBps(bps),
-      ),
+      (ReserveKind.cdb || ReserveKind.fund, final int bps, _) =>
+        l10n.reserveRateCdi(Rates.percentFromBps(bps)),
       (ReserveKind.fixedRate, _, final int bps) => l10n.reserveRateAnnual(
         Rates.percentFromBps(bps),
       ),

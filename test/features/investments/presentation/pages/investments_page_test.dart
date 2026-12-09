@@ -37,16 +37,20 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     ReserveSummary reserveCard = emptyReserve,
+    FundSummary funds = emptyFunds,
   }) async {
     tester.view.physicalSize = const Size(2400, 4800);
     addTearDown(tester.view.resetPhysicalSize);
     await pumpPage(
       tester,
       withReserveCard(
-        BlocProvider(
-          create: (_) =>
-              started(PortfolioCubit(repository), (cubit) => cubit.load()),
-          child: const InvestmentsPage(),
+        withFunds(
+          BlocProvider(
+            create: (_) =>
+                started(PortfolioCubit(repository), (cubit) => cubit.load()),
+            child: const InvestmentsPage(),
+          ),
+          summary: funds,
         ),
         summary: reserveCard,
       ),
@@ -211,6 +215,38 @@ void main() {
       find.textContaining('route:${AppRoutes.investmentForm}'),
     );
     expect(marker.data, contains('InvestmentFormArgs'));
+  });
+
+  testWidgets('lists the funds and opens one', (tester) async {
+    await pump(tester, funds: fundSummary);
+
+    expect(find.text('Fundos e renda fixa'), findsOneWidget);
+    expect(find.text('BTG AUVP Infra CDI'), findsOneWidget);
+    expect(
+      find.text('Fundo atrelado ao CDI · 105% do CDI · isento de IR'),
+      findsOneWidget,
+    );
+    expect(find.text(r'R$ 5.030,00'), findsNWidgets(2));
+
+    await tester.tap(find.text('BTG AUVP Infra CDI'));
+    await tester.pumpAndSettle();
+    expect(find.text(routeMarker(AppRoutes.fund(fund.id))), findsOneWidget);
+  });
+
+  testWidgets('invites to add a fund even on an empty portfolio', (
+    tester,
+  ) async {
+    when(repository.portfolio).thenAnswer((_) async => emptyPortfolio);
+    when(repository.history).thenAnswer((_) async => []);
+    await pump(tester);
+
+    expect(find.textContaining('fundo de renda fixa'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('funds_add')));
+    await tester.pumpAndSettle();
+    expect(find.text(routeMarker(AppRoutes.fundForm)), findsOneWidget);
+    await tester.tap(find.text(savedAndBack));
+    await tester.pumpAndSettle();
+    expect(notified, 1);
   });
 
   testWidgets('retries a failed load', (tester) async {

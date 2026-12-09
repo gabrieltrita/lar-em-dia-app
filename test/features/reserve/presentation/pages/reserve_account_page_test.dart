@@ -62,7 +62,7 @@ void main() {
           path: '/account',
           builder: (_, _) => BlocProvider(
             create: (_) => started(
-              ReserveAccountCubit(repository, id),
+              ReserveAccountCubit(repository, id, null),
               (cubit) => cubit.load(),
             ),
             child: const ReserveAccountPage(),
