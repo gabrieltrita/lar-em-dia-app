@@ -196,6 +196,14 @@ class _ReserveAccountFormPageState extends State<ReserveAccountFormPage> {
                   ],
                   onChanged: (kind) => setState(() => _kind = kind!),
                 ),
+                if (_kind.hasManualValue)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      l10n.fundManualValueHint,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                 if (_kind.usesCdiPercent)
                   _rateField(
                     l10n,

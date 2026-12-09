@@ -19,6 +19,7 @@ void main() {
     harness = AuthHarness();
     repository = MockInvestmentRepository();
     when(repository.history).thenAnswer((_) async => history);
+    when(repository.netWorth).thenThrow(noNetWorth);
   });
   tearDown(() => harness.dispose());
 
@@ -28,8 +29,10 @@ void main() {
     await pumpPage(
       tester,
       BlocProvider(
-        create: (_) =>
-            started(PortfolioHistoryCubit(repository), (cubit) => cubit.load()),
+        create: (_) => started(
+          PortfolioHistoryCubit(repository, null),
+          (cubit) => cubit.load(),
+        ),
         child: const PortfolioHistoryPage(),
       ),
       session: harness.session,

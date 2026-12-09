@@ -140,12 +140,16 @@ On Início the card shows the net total, the coverage and each account; with the
 
 ## Investment funds
 
-A "Fundos e renda fixa" card on the Investimentos tab (also on an empty portfolio) lists the user's funds from `GET /portfolio/funds` (lar-em-dia-api README feature 27) with the estimated net total, and "Adicionar fundo" opens `/investments/funds/new`. A fund is a reserve account created with `purpose: investment`, so it reuses the reserve form, account page and movement form, and stays out of the emergency reserve.
+A "Fundos, renda fixa e outros" card on the Investimentos tab (also on an empty portfolio) lists the user's funds from `GET /portfolio/funds` (lar-em-dia-api README feature 27) with the estimated net total, and "Adicionar" opens `/investments/funds/new`. A fund is a reserve account created with `purpose: investment`, so it reuses the reserve form, account page and movement form, and stays out of the emergency reserve.
 
 | Route | What it does |
 | --- | --- |
 | `/investments/funds/new` | Create a fund (name, kind defaulting to "Fundo atrelado ao CDI", % of CDI, the infrastructure fund exemption) with an optional amount and date of the investment that become an anchor movement |
 | `/investments/funds/:id` | The fund's values and movements, like a reserve account (`ReserveAccountCubit` with `ReservePurpose.investment` reads it from `GET /portfolio/funds`); editing goes through `/investments/reserve/accounts/new` with the account as `extra` and keeps its purpose |
+
+## Net worth
+
+The Investimentos tab sums every class from `GET /portfolio/net_worth` (lar-em-dia-api README feature 28): stocks, FIIs, ETFs, international stocks, crypto, the emergency reserve, funds, CDB, Tesouro, fixed rate, VGBL, PGBL and savings. When more than one class exists, chips filter the summary and the evolution chart (and "Ver tudo" opens the history for that class). The "Distribuição" pie shows the share of each group (national stocks, FIIs, ETFs, international stocks, crypto, fixed income, pension) without the emergency reserve. VGBL and PGBL grow by a CDI percentage without a tax estimate; crypto, international stocks and ETFs registered as investments have no quote and are updated with a "Saldo atual" movement. If the endpoint fails (or in the demo build), the tab falls back to the stock portfolio totals and history.
 
 ## Leftover balance split
 

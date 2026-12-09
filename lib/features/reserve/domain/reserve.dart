@@ -8,9 +8,18 @@ enum ReserveKind {
   savings,
   idle,
   fixedRate,
-  fund;
+  fund,
+  vgbl,
+  pgbl,
+  crypto,
+  internationalStock,
+  etf;
 
-  bool get usesCdiPercent => this == cdb || this == fund;
+  bool get usesCdiPercent =>
+      this == cdb || this == fund || this == vgbl || this == pgbl;
+
+  bool get hasManualValue =>
+      this == crypto || this == internationalStock || this == etf;
 
   bool get usesAnnualRate => this == fixedRate;
 
@@ -30,8 +39,20 @@ enum ReservePurpose {
           ReserveKind.cdb,
           ReserveKind.selicTreasury,
           ReserveKind.fixedRate,
+          ReserveKind.vgbl,
+          ReserveKind.pgbl,
+          ReserveKind.crypto,
+          ReserveKind.internationalStock,
+          ReserveKind.etf,
         ]
-      : ReserveKind.values;
+      : const [
+          ReserveKind.selicTreasury,
+          ReserveKind.cdb,
+          ReserveKind.savings,
+          ReserveKind.idle,
+          ReserveKind.fixedRate,
+          ReserveKind.fund,
+        ];
 }
 
 enum ReserveMovementKind {

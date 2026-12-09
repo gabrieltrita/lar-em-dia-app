@@ -3,10 +3,12 @@ import 'package:lar_em_dia/core/dates/dates.dart';
 import 'package:lar_em_dia/core/network/api_client.dart';
 import 'package:lar_em_dia/features/entries/data/finance_cache.dart';
 import 'package:lar_em_dia/features/investments/data/investment_dtos.dart';
+import 'package:lar_em_dia/features/investments/data/net_worth_wire.dart';
 import 'package:lar_em_dia/features/investments/domain/asset.dart';
 import 'package:lar_em_dia/features/investments/domain/distribution.dart';
 import 'package:lar_em_dia/features/investments/domain/investment_repository.dart';
 import 'package:lar_em_dia/features/investments/domain/investment_transaction.dart';
+import 'package:lar_em_dia/features/investments/domain/net_worth.dart';
 import 'package:lar_em_dia/features/investments/domain/portfolio.dart';
 import 'package:lar_em_dia/features/investments/domain/screener.dart';
 import 'package:lar_em_dia/features/investments/domain/simulation.dart';
@@ -63,6 +65,15 @@ class ApiInvestmentRepository implements InvestmentRepository {
         for (final item in data! as List<dynamic>)
           PortfolioMonthDto.fromJson(item as Json).toDomain(),
       ],
+    );
+    return response.data;
+  }
+
+  @override
+  Future<NetWorth> netWorth() async {
+    final response = await _client.get<NetWorth>(
+      '/portfolio/net_worth',
+      decode: (data) => NetWorthWire.parse(data! as Json),
     );
     return response.data;
   }

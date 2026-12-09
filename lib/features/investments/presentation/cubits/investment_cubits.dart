@@ -10,11 +10,28 @@ import 'package:lar_em_dia/features/investments/domain/asset.dart';
 import 'package:lar_em_dia/features/investments/domain/distribution.dart';
 import 'package:lar_em_dia/features/investments/domain/investment_repository.dart';
 import 'package:lar_em_dia/features/investments/domain/investment_transaction.dart';
+import 'package:lar_em_dia/features/investments/domain/net_worth.dart';
 import 'package:lar_em_dia/features/investments/domain/portfolio.dart';
 import 'package:lar_em_dia/features/investments/domain/screener.dart';
 import 'package:lar_em_dia/features/investments/domain/simulation.dart';
 
 part 'investment_cubits.freezed.dart';
+
+typedef SummaryFigures = ({
+  int valueCents,
+  int contributedCents,
+  int gainCents,
+  int? gainBps,
+});
+
+extension SummaryFiguresOf on NetWorthSlice {
+  SummaryFigures get figures => (
+    valueCents: valueCents,
+    contributedCents: contributedCents,
+    gainCents: gainCents,
+    gainBps: gainBps,
+  );
+}
 
 @freezed
 abstract class PortfolioView with _$PortfolioView {
@@ -23,6 +40,8 @@ abstract class PortfolioView with _$PortfolioView {
     required List<PortfolioMonth> history,
     InvestmentGoal? filter,
     PassiveIncome? income,
+    NetWorth? netWorth,
+    AssetClass? assetClass,
   }) = _PortfolioView;
 
   const new _();
@@ -34,9 +53,30 @@ abstract class PortfolioView with _$PortfolioView {
       if (filter == null || position.goal == filter) position,
   ];
 
-  List<PortfolioMonth> get recentHistory => history.length > recentMonths
-      ? history.sublist(history.length - recentMonths)
-      : history;
+  bool get isEmpty => portfolio.isEmpty && (netWorth?.isEmpty ?? true);
+
+  List<AssetClass> get assetClasses => netWorth?.classes.keys.toList() ?? [];
+
+  SummaryFigures get figures => switch (netWorth) {
+    final worth? => worth.slice(assetClass).figures,
+    null => (
+      valueCents: portfolio.totals.marketValueCents,
+      contributedCents: portfolio.totals.contributedCents,
+      gainCents: portfolio.totals.gainCents,
+      gainBps: portfolio.totals.gainBps,
+    ),
+  };
+
+  bool get showsRealized =>
+      portfolio.totals.realizedCents != 0 &&
+      (assetClass == null || assetClass!.isListed);
+
+  List<PortfolioMonth> get evolution =>
+      netWorth?.historyFor(assetClass) ?? history;
+
+  List<PortfolioMonth> get recentHistory => evolution.length > recentMonths
+      ? evolution.sublist(evolution.length - recentMonths)
+      : evolution;
 }
 
 @injectable
@@ -46,9 +86,9 @@ class PortfolioCubit extends Cubit<LoadState<PortfolioView>> {
   final InvestmentRepository _repository;
 
   Future<void> load({bool quiet = false}) async {
-    final filter = switch (state) {
-      Loaded(:final value) => value.filter,
-      _ => null,
+    final (filter, assetClass) = switch (state) {
+      Loaded(:final value) => (value.filter, value.assetClass),
+      _ => (null, null),
     };
     if (!quiet || state is! Loaded<PortfolioView>) {
       emit(const LoadState<PortfolioView>.loading());
@@ -57,6 +97,7 @@ class PortfolioCubit extends Cubit<LoadState<PortfolioView>> {
       final portfolio = _repository.portfolio();
       final history = _repository.history();
       final income = _income();
+      final netWorth = _netWorth();
       await Future.wait([portfolio, history]);
       emit(
         LoadState.loaded(
@@ -65,6 +106,8 @@ class PortfolioCubit extends Cubit<LoadState<PortfolioView>> {
             history: await history,
             filter: filter,
             income: await income,
+            netWorth: await netWorth,
+            assetClass: assetClass,
           ),
         ),
       );
@@ -81,6 +124,20 @@ class PortfolioCubit extends Cubit<LoadState<PortfolioView>> {
     }
   }
 
+  Future<NetWorth?> _netWorth() async {
+    try {
+      return await _repository.netWorth();
+    } on ApiError {
+      return null;
+    }
+  }
+
+  void filterClass(AssetClass? assetClass) {
+    if (state case Loaded(:final value)) {
+      emit(LoadState.loaded(value.copyWith(assetClass: assetClass)));
+    }
+  }
+
   void filter(InvestmentGoal? goal) {
     if (state case Loaded(:final value)) {
       emit(LoadState.loaded(value.copyWith(filter: goal)));
@@ -90,17 +147,26 @@ class PortfolioCubit extends Cubit<LoadState<PortfolioView>> {
 
 @injectable
 class PortfolioHistoryCubit extends Cubit<LoadState<List<PortfolioMonth>>> {
-  new(this._repository)
+  new(this._repository, @factoryParam this.assetClass)
     : super(const LoadState<List<PortfolioMonth>>.loading());
 
   final InvestmentRepository _repository;
+  final AssetClass? assetClass;
 
   Future<void> load() async {
     emit(const LoadState<List<PortfolioMonth>>.loading());
     try {
-      emit(LoadState.loaded(await _repository.history()));
+      emit(LoadState.loaded(await _months()));
     } on ApiError catch (error) {
       emit(LoadState.failure(error));
+    }
+  }
+
+  Future<List<PortfolioMonth>> _months() async {
+    try {
+      return (await _repository.netWorth()).historyFor(assetClass);
+    } on ApiError {
+      return await _repository.history();
     }
   }
 }

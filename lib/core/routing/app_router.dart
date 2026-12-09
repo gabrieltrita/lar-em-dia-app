@@ -42,6 +42,7 @@ import 'package:lar_em_dia/features/entries/presentation/pages/entries_page.dart
 import 'package:lar_em_dia/features/entries/presentation/pages/entry_form_page.dart';
 import 'package:lar_em_dia/features/home/presentation/cubits/home_cubit.dart';
 import 'package:lar_em_dia/features/home/presentation/home_page.dart';
+import 'package:lar_em_dia/features/investments/domain/net_worth.dart';
 import 'package:lar_em_dia/features/investments/presentation/cubits/investment_cubits.dart';
 import 'package:lar_em_dia/features/investments/presentation/pages/asset_detail_page.dart';
 import 'package:lar_em_dia/features/investments/presentation/pages/distribution_form_page.dart';
@@ -304,8 +305,12 @@ GoRouter buildRouter(SessionCubit sessionCubit) => GoRouter(
     GoRoute(
       path: AppRoutes.investmentHistory,
       builder: (context, state) => BlocProvider(
-        create: (_) =>
-            _started(getIt<PortfolioHistoryCubit>(), (cubit) => cubit.load()),
+        create: (_) => _started(
+          getIt<PortfolioHistoryCubit>(
+            param1: state.extra is AssetClass ? state.extra : null,
+          ),
+          (cubit) => cubit.load(),
+        ),
         child: const PortfolioHistoryPage(),
       ),
     ),

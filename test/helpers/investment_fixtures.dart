@@ -1,7 +1,9 @@
+import 'package:lar_em_dia/core/network/api_error.dart';
 import 'package:lar_em_dia/features/investments/domain/asset.dart';
 import 'package:lar_em_dia/features/investments/domain/distribution.dart';
 import 'package:lar_em_dia/features/investments/domain/investment_repository.dart';
 import 'package:lar_em_dia/features/investments/domain/investment_transaction.dart';
+import 'package:lar_em_dia/features/investments/domain/net_worth.dart';
 import 'package:lar_em_dia/features/investments/domain/portfolio.dart';
 import 'package:lar_em_dia/features/investments/domain/screener.dart';
 import 'package:lar_em_dia/features/investments/domain/simulation.dart';
@@ -357,6 +359,69 @@ const growthSimulation = GrowthSimulation(
       contributedCents: 220000,
       valueCents: 238465,
       earningsCents: 18465,
+    ),
+  ],
+);
+
+const noNetWorth = ApiError(code: 'not_found');
+
+final netWorth = NetWorth(
+  totals: const NetWorthSlice(contributedCents: 800000, valueCents: 860000),
+  classes: const {
+    AssetClass.fii: NetWorthSlice(contributedCents: 300000, valueCents: 330000),
+    AssetClass.reserve: NetWorthSlice(
+      contributedCents: 200000,
+      valueCents: 210000,
+    ),
+    AssetClass.vgbl: NetWorthSlice(
+      contributedCents: 300000,
+      valueCents: 320000,
+    ),
+  },
+  allocation: const [
+    AllocationSlice(
+      group: AllocationGroup.fiis,
+      valueCents: 330000,
+      shareBps: 5077,
+    ),
+    AllocationSlice(
+      group: AllocationGroup.pension,
+      valueCents: 320000,
+      shareBps: 4923,
+    ),
+  ],
+  history: [
+    NetWorthMonth(
+      month: DateTime(2026, 10),
+      total: const NetWorthSlice(contributedCents: 500000, valueCents: 510000),
+      classes: const {
+        AssetClass.reserve: NetWorthSlice(
+          contributedCents: 200000,
+          valueCents: 205000,
+        ),
+        AssetClass.vgbl: NetWorthSlice(
+          contributedCents: 300000,
+          valueCents: 305000,
+        ),
+      },
+    ),
+    NetWorthMonth(
+      month: DateTime(2026, 11),
+      total: const NetWorthSlice(contributedCents: 800000, valueCents: 860000),
+      classes: const {
+        AssetClass.fii: NetWorthSlice(
+          contributedCents: 300000,
+          valueCents: 330000,
+        ),
+        AssetClass.reserve: NetWorthSlice(
+          contributedCents: 200000,
+          valueCents: 210000,
+        ),
+        AssetClass.vgbl: NetWorthSlice(
+          contributedCents: 300000,
+          valueCents: 320000,
+        ),
+      },
     ),
   ],
 );
